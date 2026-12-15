@@ -736,7 +736,7 @@ class Trainer(object):
     def plot_and_save_spectrum(self, image, save_path=None):
         _, _, c = image.shape
 
-        fft_all_channels = np.zeros_like(image, dtype=np.complex)
+        fft_all_channels = np.zeros_like(image, dtype=np.complex128)
 
         for channel in range(c):
 
