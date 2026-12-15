@@ -7,7 +7,6 @@ from nerf.utils import *
 from nerf.renderer import BitDecoder
 import torch.nn.functional as F
 from functools import partial
-from loss import huber_loss, NeRFLoss_freq
 from pdb import set_trace as st
 #torch.autograd.set_detect_anomaly(True)
 
@@ -15,7 +14,7 @@ class tmpLoss(torch.nn.Module):
     def __init__(self, patch_size, watermark_bits):
         super().__init__()
         self.criterion_1 = torch.nn.MSELoss(reduction='none')
-        # self.criterion_2 = NeRFLoss_freq(patch_size=patch_size)
+
         self.target_bit = torch.tensor(
             [int(b) for b in watermark_bits],
             dtype=torch.float32
@@ -143,9 +142,7 @@ if __name__ == '__main__':
 
     # criterion = torch.nn.MSELoss(reduction='none')
     criterion = tmpLoss(patch_size=opt.patch_size, watermark_bits=opt.watermark_bits)
-    #criterion = NeRFLoss_freq()
-    #criterion = partial(huber_loss, reduction='none')
-    #criterion = torch.nn.HuberLoss(reduction='none', beta=0.1) # only available after torch 1.10 ?
+
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
     
