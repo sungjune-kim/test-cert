@@ -696,11 +696,5 @@ def w_generator(args):
 
 if __name__ == '__main__':
     args = config_parser()
-
-    # points = get_plane_coordinates(pose_matrix)
-
-    # mask = generate_ellipsoid_mask(points, inner_axes, outer_axes, center)
-    
-    # save_path = os.path.join('./', 'test_ell.png')
-    # cv2.imwrite(save_path, mask * 255)
+    st()
     w_generator(args)

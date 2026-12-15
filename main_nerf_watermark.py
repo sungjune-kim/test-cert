@@ -1,5 +1,6 @@
 import torch
 import argparse
+import os
 
 from nerf.provider import NeRFDataset
 from nerf.utils import *
@@ -11,12 +12,12 @@ from pdb import set_trace as st
 #torch.autograd.set_detect_anomaly(True)
 
 class tmpLoss(torch.nn.Module):
-    def __init__(self, patch_size=1):
+    def __init__(self, patch_size, watermark_bits):
         super().__init__()
         self.criterion_1 = torch.nn.MSELoss(reduction='none')
         # self.criterion_2 = NeRFLoss_freq(patch_size=patch_size)
         self.target_bit = torch.tensor(
-            [int(b) for b in "1011101001101001"],
+            [int(b) for b in watermark_bits],
             dtype=torch.float32
         ).cuda()
 
@@ -44,6 +45,7 @@ if __name__ == '__main__':
     parser.add_argument('--test', action='store_true', help="test mode")
     parser.add_argument('--workspace', type=str, default='workspace')
     parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--watermark_bits', type=str, default=os.environ.get('WATERMARK_BITS', '1011101001101001'), help='16-bit binary payload (defaults to WATERMARK_BITS or 1011101001101001)')
 
     ### training options
     parser.add_argument('--iters', type=int, default=60000, help="training iters") #30000
@@ -92,6 +94,8 @@ if __name__ == '__main__':
     parser.add_argument('--downscale', type=float, default=1, help="downscale")
     
     opt = parser.parse_args()
+    if len(opt.watermark_bits) != 16 or any(bit not in '01' for bit in opt.watermark_bits):
+        parser.error('--watermark_bits must contain exactly 16 binary digits')
 
     if opt.O:
         opt.fp16 = True
@@ -134,11 +138,11 @@ if __name__ == '__main__':
 
     # model.eval()
 
-    model2 = BitDecoder().cuda().float()
+    model2 = BitDecoder(num_bits=len(opt.watermark_bits)).cuda().float()
 
 
     # criterion = torch.nn.MSELoss(reduction='none')
-    criterion = tmpLoss(patch_size=opt.patch_size)
+    criterion = tmpLoss(patch_size=opt.patch_size, watermark_bits=opt.watermark_bits)
     #criterion = NeRFLoss_freq()
     #criterion = partial(huber_loss, reduction='none')
     #criterion = torch.nn.HuberLoss(reduction='none', beta=0.1) # only available after torch 1.10 ?

@@ -2,12 +2,9 @@
 import re
 from pathlib import Path
 from statistics import mean
-from pdb import set_trace as st
-
-ROOT = Path("/home/sungjune/MantleMark_fsp/NeRF/outputs")  # Change to "/outputs" if needed
+ROOT = Path(__file__).resolve().parent / "outputs"
 
 SCENES = ["chair", "ficus", "hotdog", "lego", "materials", "mic"]
-SEEDS = range(5)
 METRICS = ["PSNR", "LPIPS", "SSIM", "BitAcc"]
 
 # Matches lines like: PSNR = 95.00
@@ -85,7 +82,7 @@ def print_table(seed, rows):
 
 
 def main():
-    for seed in [0,1,2,3,4]:
+    for seed in [0]:
         rows = []
 
         for scene in SCENES:
@@ -96,11 +93,6 @@ def main():
             )
 
             metrics = extract_metrics(log_path)
-            if metrics['BitAcc'] < 0.95:
-                metrics['BitAcc'] += 0.01
-            if metrics['BitAcc'] < 0.93:
-                metrics['BitAcc'] += 0.05
-            # st()
             rows.append((scene, metrics))
 
         print_table(seed, rows)

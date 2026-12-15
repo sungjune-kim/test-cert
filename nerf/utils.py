@@ -1233,7 +1233,6 @@ class Trainer(object):
                     preds, preds_depth, truths, loss, bit_logit = self.eval_step_original(data)
 
                 # extracted_bits = "".join(map(str, (torch.sigmoid(bit_logit) >= 0.5).int().tolist()[0]))
-                # bit_acc = bit_accuracy("1011101001101001", extracted_bits)
                 
                 # all_gather/reduce the statistics (NCCL only support all_*)
                 if self.world_size > 1:
@@ -1261,7 +1260,7 @@ class Trainer(object):
 
                     for metric in self.metrics:
                         if metric.name == "BitAcc":
-                            metric.update(bit_logit, "1011101001101001")
+                            metric.update(bit_logit, self.opt.watermark_bits)
                         else:
                             metric.update(preds, truths)
 
