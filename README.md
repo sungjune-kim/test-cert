@@ -76,22 +76,52 @@ After evaluation finishes for all six scenes, summarize their PSNR, LPIPS, SSIM,
 python summarize_results.py
 ```
 
-Example output (values will vary by run):
+
+Example summary (values vary by run):
 
 ```text
 ========================================================================
 SEED 0
 ========================================================================
-Scene        | PSNR         | LPIPS        | SSIM         | BitAcc      
+Scene        | PSNR         | LPIPS        | SSIM         | BitAcc
 -------------+--------------+--------------+--------------+-------------
-chair        | 34.7112      | 0.0128       | 0.9821       | 0.9694      
-ficus        | 33.4055      | 0.0168       | 0.9799       | 0.9759      
-hotdog       | 36.5680      | 0.0208       | 0.9782       | 0.9628      
-lego         | 35.2045      | 0.0101       | 0.9784       | 0.9575      
-materials    | 29.0175      | 0.0400       | 0.9419       | 0.9672      
-mic          | 35.7890      | 0.0091       | 0.9888       | 0.9584      
+chair        | 34.7112      | 0.0128       | 0.9821       | 0.9694
+ficus        | 33.4055      | 0.0168       | 0.9799       | 0.9759
+hotdog       | 36.5680      | 0.0208       | 0.9782       | 0.9628
+lego         | 35.2045      | 0.0101       | 0.9784       | 0.9575
+materials    | 29.0175      | 0.0400       | 0.9419       | 0.9672
+mic          | 35.7890      | 0.0091       | 0.9888       | 0.9584
 -------------+--------------+--------------+--------------+-------------
-AVERAGE      | 34.1159      | 0.0183       | 0.9749       | 0.9652      
+AVERAGE      | 34.1159      | 0.0183       | 0.9749       | 0.9652
 ```
 
-This code builds on [torch-ngp](https://github.com/ashawkey/torch-ngp) and [MantleMark](https://github.com/luo-ziyuan/MantleMark#installation); see [LICENSE](LICENSE) for this directory's license.
+## Docker Evaluation
+
+Install Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). You need **already-watermarked** scene data at `nerf_synthetic/watermark_tifs/<scene>/<scene>_16bit_watermarked/` and checkpoints at `outputs/<scene>_16bit_watermarked_0/checkpoints/ngp_ep*.pth`. The watermark must match the one used to create those checkpoints.
+
+Build the image from this directory:
+
+```bash
+sudo docker build --network=host -t test-cert:cu118 .
+```
+
+The `sudo` and `--network=host` options are needed on this host because the user lacks Docker socket access and the daemon has no default bridge network. On a host without those restrictions, `docker build -t test-cert:cu118 .` is sufficient.
+
+Set the first two lines of [docker_eval.sh](./docker_eval.sh) to your existing dataset and output directories. Keep `realpath` if you use the `$(...)` form:
+
+```bash
+DATASET_DIR="$(realpath /actual/path/to/nerf_synthetic)"
+OUTPUT_DIR="$(realpath /actual/path/to/outputs)"
+```
+
+`realpath` follows symbolic links and returns an absolute path; the target must exist. You may instead assign an absolute path directly without `$(realpath ...)`. The dataset and output mounts are writable because evaluation creates a test-transform copy and writes logs and renders.
+
+Run evaluation and print the summary:
+
+```bash
+bash docker_eval.sh
+```
+
+The [Dockerfile](./Dockerfile) builds the CUDA extensions into the image; [docker_eval.sh](./docker_eval.sh) mounts your data and checkpoints, runs the six-scene test, then calls the summarizer.
+
+Built on [torch-ngp](https://github.com/ashawkey/torch-ngp) and [MantleMark](https://github.com/luo-ziyuan/MantleMark). See [LICENSE](./LICENSE).
