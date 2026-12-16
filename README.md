@@ -18,7 +18,11 @@ bash scripts/install_ext.sh
 
 ## Dataset
 
-Download `nerf_synthetic.zip` from the [original NeRF authors' dataset folder](https://drive.google.com/drive/folders/1cK3UDIJqKAAm7zyrxRYVFJ0BRMgrwhh4). For the certification test, we use 6 scenes: `chair`, `ficus`, `hotdog`, `lego`, `materials`, `mic`  Extract it under `./data` so the directory structure is:
+Download `nerf_synthetic.zip` from the [original NeRF authors' dataset folder](https://drive.google.com/drive/folders/1cK3UDIJqKAAm7zyrxRYVFJ0BRMgrwhh4). Or for users with access to kuaicv NAS, download the data by runnning:
+```bash
+wget https://kuaicv.synology.me/datasets/watermark-cert/outputs.zip
+```
+For the certification test, we use 6 scenes: `chair`, `ficus`, `hotdog`, `lego`, `materials`, `mic`  Extract it under `./data` so the directory structure is:
 
 ```text
 test-cert/
