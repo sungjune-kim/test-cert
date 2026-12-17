@@ -500,7 +500,8 @@ class NeRFRenderer(nn.Module):
                 for k in range(K):
                     weights_sum, depth, image = raymarching.composite_rays_train(sigmas[k], rgbs[k], deltas, rays, T_thresh)
                     image = image + (1 - weights_sum).unsqueeze(-1) * bg_color
-                    depth = torch.clamp(depth - nears, min=0) / (fars - nears)
+                    valid_rays = torch.isfinite(nears) & torch.isfinite(fars) & (fars > nears)
+                    depth = torch.where(valid_rays, torch.clamp(depth - nears, min=0) / (fars - nears).clamp_min(1e-6), 0)
                     images.append(image.view(*prefix, 3))
                     depths.append(depth.view(*prefix))
             
@@ -511,7 +512,8 @@ class NeRFRenderer(nn.Module):
 
                 weights_sum, depth, image = raymarching.composite_rays_train(sigmas, rgbs, deltas, rays, T_thresh)
                 image = image + (1 - weights_sum).unsqueeze(-1) * bg_color
-                depth = torch.clamp(depth - nears, min=0) / (fars - nears)
+                valid_rays = torch.isfinite(nears) & torch.isfinite(fars) & (fars > nears)
+                depth = torch.where(valid_rays, torch.clamp(depth - nears, min=0) / (fars - nears).clamp_min(1e-6), 0)
                 image = image.view(*prefix, 3)
                 depth = depth.view(*prefix)
             
@@ -564,7 +566,8 @@ class NeRFRenderer(nn.Module):
                 step += n_step
 
             image = image + (1 - weights_sum).unsqueeze(-1) * bg_color
-            depth = torch.clamp(depth - nears, min=0) / (fars - nears)
+            valid_rays = torch.isfinite(nears) & torch.isfinite(fars) & (fars > nears)
+            depth = torch.where(valid_rays, torch.clamp(depth - nears, min=0) / (fars - nears).clamp_min(1e-6), 0)
             image = image.view(*prefix, 3)
             depth = depth.view(*prefix)
         

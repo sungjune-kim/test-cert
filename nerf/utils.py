@@ -263,7 +263,7 @@ class BitAccMeter:
     
     def bit_accuracy(self, target_bits, extracted_bits):
         correct = sum(target == extracted for target, extracted in zip(target_bits, extracted_bits))
-        return correct / len(target_bits)
+        return (correct) / len(target_bits)
 
     def update(self, pred, truth):
         extracted_bits = "".join(map(str, (torch.sigmoid(pred) >= 0.5).int().tolist()[0]))

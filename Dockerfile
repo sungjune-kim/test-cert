@@ -1,4 +1,4 @@
-FROM nvidia/cuda:11.8.0-devel-ubuntu20.04
+FROM nvidia/cuda:12.1.1-devel-ubuntu20.04
 
 ENV DEBIAN_FRONTEND=noninteractive \
     PYTHONUNBUFFERED=1 \
@@ -22,9 +22,9 @@ WORKDIR /app
 
 RUN python3 -m pip install --upgrade 'pip<25' setuptools wheel \
     && python3 -m pip install numpy==1.24.4 \
-    && python3 -m pip install torch==2.0.1 torchvision==0.15.2 \
-       --index-url https://download.pytorch.org/whl/cu118 \
-    && python3 -m pip install torchmetrics==0.11.4
+    && python3 -m pip install torch==2.4.1 torchvision==0.19.1 \
+       --index-url https://download.pytorch.org/whl/cu121 \
+    && python3 -m pip install torchmetrics==1.5.2
 
 COPY requirements.txt ./
 RUN python3 -m pip install -r requirements.txt

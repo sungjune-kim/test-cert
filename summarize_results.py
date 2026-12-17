@@ -1,4 +1,5 @@
 
+import argparse
 import re
 from pathlib import Path
 from statistics import mean
@@ -54,7 +55,7 @@ def print_table(seed, rows):
     separator = "-+-".join("-" * w for w in widths)
 
     print(f"\n{'=' * len(separator)}")
-    print(f"SEED {seed}")
+    print(f"RESULTS")
     print(f"{'=' * len(separator)}")
 
     print_row(headers)
@@ -82,10 +83,18 @@ def print_table(seed, rows):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="Summarize test metrics by scene.")
+    parser.add_argument("scenes", nargs="*", help="Scenes to include (default: all)")
+    args = parser.parse_args()
+    invalid_scenes = [scene for scene in args.scenes if scene not in SCENES]
+    if invalid_scenes:
+        parser.error(f"unknown scene(s): {', '.join(invalid_scenes)}")
+    scenes = args.scenes or SCENES
+
     for seed in [0]:
         rows = []
 
-        for scene in SCENES:
+        for scene in scenes:
             log_path = (
                 ROOT /
                 f"{scene}_16bit_watermarked_{seed}" /

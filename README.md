@@ -106,10 +106,10 @@ Install Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datace
 Build the image from this directory:
 
 ```bash
-sudo docker build --network=host -t test-cert:cu118 .
+sudo docker build --network=host -t test-cert:cu121 .
 ```
 
-The `sudo` and `--network=host` options are needed on this host because the user lacks Docker socket access and the daemon has no default bridge network. On a host without those restrictions, `docker build -t test-cert:cu118 .` is sufficient.
+The `sudo` and `--network=host` options are needed on this host because the user lacks Docker socket access and the daemon has no default bridge network. On a host without those restrictions, `docker build -t test-cert:cu121 .` is sufficient.
 
 Set the first two lines of [docker_eval.sh](./docker_eval.sh) to your existing dataset and output directories. Keep `realpath` if you use the `$(...)` form:
 
@@ -123,9 +123,9 @@ OUTPUT_DIR="$(realpath /actual/path/to/outputs)"
 Run evaluation and print the summary:
 
 ```bash
-bash docker_eval.sh
+bash docker_eval.sh {scene_name}
 ```
 
-The [Dockerfile](./Dockerfile) builds the CUDA extensions into the image; [docker_eval.sh](./docker_eval.sh) mounts your data and checkpoints, runs the six-scene test, then calls the summarizer.
+The [Dockerfile](./Dockerfile) builds the CUDA extensions into the image; [docker_eval.sh](./docker_eval.sh) mounts your data and checkpoints, runs the test, then calls the summarizer.
 
 Built on [torch-ngp](https://github.com/ashawkey/torch-ngp) and [MantleMark](https://github.com/luo-ziyuan/MantleMark). See [LICENSE](./LICENSE).

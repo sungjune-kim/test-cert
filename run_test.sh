@@ -2,7 +2,11 @@
 
 seed=0
 
-for scene in chair ficus hotdog lego materials mic; do
+if (( $# == 0 )); then
+    set -- chair ficus hotdog lego materials mic
+fi
+
+for scene in "$@"; do
     echo "Running ${scene} with seed ${seed}"
 
     dataset_path=data/nerf_synthetic/watermark_tifs/${scene}/${scene}_16bit_watermarked
