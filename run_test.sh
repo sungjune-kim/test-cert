@@ -21,5 +21,6 @@ for scene in "$@"; do
         --dt_gamma 0 \
         --patch_size 2 \
         --seed ${seed} \
+        --scene ${scene} \
         --test
 done

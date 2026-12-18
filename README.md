@@ -6,26 +6,18 @@ Code for the **[생성형 AI 저작권 글로벌 인재양성]** certification e
 
 - Linux, a CUDA-capable GPU, and a working CUDA/PyTorch toolchain for the custom extensions.
 - Conda and Python 3.8.
+- Access to kuaicv NAS, plus `wget` and `unzip`.
 
-From this directory, set up the environment and build the extensions:
+From this directory, run `setup.sh` first to download and extract the model weights and NeRF Synthetic dataset from kuaicv NAS into `./outputs/` and `./data/nerf_synthetic/` (NAS authentication required):
 
 ```bash
-conda create -n test-cert python=3.8 -y
-conda activate test-cert
-pip install -r requirements.txt
-bash scripts/install_ext.sh
+bash setup.sh
 ```
 
-## Dataset
-
-Download `nerf_synthetic.zip` from the [original NeRF authors' dataset folder](https://drive.google.com/drive/folders/1cK3UDIJqKAAm7zyrxRYVFJ0BRMgrwhh4). Or for users with access to kuaicv NAS, download the data by runnning:
-```bash
-wget https://kuaicv.synology.me/datasets/watermark-cert/outputs.zip
-```
-For the certification test, we use 6 scenes: `chair`, `ficus`, `hotdog`, `lego`, `materials`, `mic`  Extract it under `./data` so the directory structure is:
-
+The file structure should look like:
 ```text
 test-cert/
+└── outputs/
 └── data/
     └── nerf_synthetic/
         ├── chair/
@@ -36,7 +28,14 @@ test-cert/
         └── mic/
 ```
 
-Each scene should contain `transforms_train.json`, `transforms_val.json`, `transforms_test.json`, and the referenced images. The dataset and model checkpoints are not included in this repository.
+Then set up the environment and build the extensions:
+
+```bash
+conda create -n test-cert python=3.8 -y
+conda activate test-cert
+pip install -r requirements.txt
+bash scripts/install_ext.sh
+```
 
 ## Three-step workflow
 
@@ -71,21 +70,20 @@ CUDA_VISIBLE_DEVICES=0 bash run_train.sh
 Test the trained checkpoints and measure Bit accuracy, PSNR, SSIM, and LPIPS. Results for each scene appear in `./outputs/<scene>_16bit_watermarked_0/log_ngp.txt`:
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 bash run_test.sh
+CUDA_VISIBLE_DEVICES=0 bash run_test.sh {scene_name}
 ```
 
-After evaluation finishes for all six scenes, summarize their PSNR, LPIPS, SSIM, and BitAcc results (including the average across scenes):
+After evaluation finishes for the selected scenes, summarize their PSNR, LPIPS, SSIM, and BitAcc results (including the average across scenes):
 
 ```bash
-python summarize_results.py
+python summarize_results.py {scene_name}
 ```
 
-
-Example summary (values vary by run):
+Reproduced Result:
 
 ```text
 ========================================================================
-SEED 0
+RESULTS
 ========================================================================
 Scene        | PSNR         | LPIPS        | SSIM         | BitAcc
 -------------+--------------+--------------+--------------+-------------
@@ -101,7 +99,7 @@ AVERAGE      | 34.1159      | 0.0183       | 0.9749       | 0.9652
 
 ## Docker Evaluation
 
-Install Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). You need **already-watermarked** scene data at `nerf_synthetic/watermark_tifs/<scene>/<scene>_16bit_watermarked/` and checkpoints at `outputs/<scene>_16bit_watermarked_0/checkpoints/ngp_ep*.pth`. The watermark must match the one used to create those checkpoints.
+Install Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). You need **already-watermarked** scene data at `data/nerf_synthetic/watermark_tifs/<scene>/<scene>_16bit_watermarked/` and checkpoints at `outputs/<scene>_16bit_watermarked_0/checkpoints/ngp_ep*.pth`. The watermark must match the one used to create those checkpoints.
 
 Build the image from this directory:
 
@@ -110,15 +108,6 @@ sudo docker build --network=host -t test-cert:cu121 .
 ```
 
 The `sudo` and `--network=host` options are needed on this host because the user lacks Docker socket access and the daemon has no default bridge network. On a host without those restrictions, `docker build -t test-cert:cu121 .` is sufficient.
-
-Set the first two lines of [docker_eval.sh](./docker_eval.sh) to your existing dataset and output directories. Keep `realpath` if you use the `$(...)` form:
-
-```bash
-DATASET_DIR="$(realpath /actual/path/to/nerf_synthetic)"
-OUTPUT_DIR="$(realpath /actual/path/to/outputs)"
-```
-
-`realpath` follows symbolic links and returns an absolute path; the target must exist. You may instead assign an absolute path directly without `$(realpath ...)`. The dataset and output mounts are writable because evaluation creates a test-transform copy and writes logs and renders.
 
 Run evaluation and print the summary:
 

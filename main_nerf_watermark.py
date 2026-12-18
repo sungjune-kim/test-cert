@@ -69,6 +69,7 @@ if __name__ == '__main__':
     parser.add_argument('--color_space', type=str, default='srgb', help="Color space, supports (linear, srgb)")
     parser.add_argument('--preload', action='store_true', help="preload all data into GPU, accelerate training but use more GPU memory")
     # (the default value is for the fox dataset)
+    parser.add_argument('--scene', type=str, default="lego")
     parser.add_argument('--bound', type=float, default=2, help="assume the scene is bounded in box[-bound, bound]^3, if > 1, will invoke adaptive ray marching.")
     parser.add_argument('--scale', type=float, default=0.33, help="scale camera location into box[-bound, bound]^3")
     parser.add_argument('--offset', type=float, nargs='*', default=[0, 0, 0], help="offset of camera location")
@@ -148,7 +149,7 @@ if __name__ == '__main__':
     
     if opt.test:
         
-        metrics = [PSNRMeter(), LPIPSMeter(net='alex',device=device), SSIMMeter(device=device), BitAccMeter()]
+        metrics = [PSNRMeter(), LPIPSMeter(net='alex',device=device), SSIMMeter(device=device), BitAccMeter(scene=opt.scene)]
         # metrics = [BitAccMeter()]
         trainer = Trainer('ngp', opt, model,model2, device=device, workspace=opt.workspace, criterion=criterion, fp16=opt.fp16, metrics=metrics, use_checkpoint=opt.ckpt)
 
