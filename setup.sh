@@ -1,6 +1,6 @@
-wget https://kuaicv.synology.me/weights/watermark-cert/outputs.zip
-unzip outputs.zip
-rm outputs.zip
+# wget https://kuaicv.synology.me/weights/watermark-cert/outputs.zip
+# unzip outputs.zip
+# rm outputs.zip
 
 mkdir data && cd data
 wget https://kuaicv.synology.me/datasets/nerf_synthetic.zip

@@ -12,4 +12,4 @@ sudo docker run --rm --gpus all --network=host --shm-size=8g \
   -v "$DATASET_DIR:/app/data/nerf_synthetic" \
   -v "$OUTPUT_DIR:/app/outputs" \
   test-cert:cu121 \
-  bash -lc 'bash run_test.sh "$@" && python3 summarize_results.py "$@"' _ "$@"
+  bash -lc 'bash run_train.sh && bash run_test.sh "$@" && python3 summarize_results.py "$@"' _ "$@"
