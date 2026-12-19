@@ -1,89 +1,66 @@
 # Watermark Certification Test
 
-Code for the **[생성형 AI 저작권 글로벌 인재양성]** certification experiment. This directory creates 16-bit-watermarked Blender-style NeRF images, trains NeRF models on them, and evaluates watermark recovery and rendering quality.
+The **[생성형 AI 저작권 글로벌 인재양성]** certification experiment trains NeRF models on six scenes with a 16-bit watermark and evaluates rendering quality and watermark recovery across three seeds.
 
-## Requirements
+Run all commands from the cloned directory in Bash. Training and evaluation use the same Docker image.
 
-- Linux, a CUDA-capable GPU, and a working CUDA/PyTorch toolchain for the custom extensions.
-- Conda and Python 3.8.
-- Access to kuaicv NAS, plus `wget` and `unzip`.
+## 1. Download the dataset
 
-From this directory, run `setup.sh` first to download and extract the model weights and NeRF Synthetic dataset from kuaicv NAS into `./outputs/` and `./data/nerf_synthetic/` (NAS authentication required):
+You need access to the kuaicv NAS, `wget`, and `unzip`. If the watermarked dataset is already in place, skip the download. If not, simply run:
 
 ```bash
-bash setup.sh
+bash download_data.sh
 ```
 
-The file structure should look like:
+Check that the extracted dataset includes all six **pre-watermarked** scenes. The runner uses these images directly and skips rendering.
+
 ```text
 test-cert/
-└── outputs/
 └── data/
     └── nerf_synthetic/
-        ├── chair/
-        ├── ficus/
-        ├── hotdog/
-        ├── lego/
-        ├── materials/
-        └── mic/
+        └── watermark_tifs/
+            ├── chair/chair_16bit_watermarked/
+            ├── ficus/ficus_16bit_watermarked/
+            ├── hotdog/hotdog_16bit_watermarked/
+            ├── lego/lego_16bit_watermarked/
+            ├── materials/materials_16bit_watermarked/
+            └── mic/mic_16bit_watermarked/
 ```
 
-Then set up the environment and build the extensions:
+Each scene directory should contain the `train/`, `val/`, and `test/` images and their corresponding `transforms_*.json` files. The dataset must be writable because evaluation copies `transforms_test.json` to `transforms_test_watermark.json`.
+
+## 2. Build the Docker image
+
+Use a Linux host with an NVIDIA GPU, a compatible driver, Docker, and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). The [Dockerfile](./Dockerfile) installs PyTorch and builds the CUDA extensions.
 
 ```bash
-conda create -n test-cert python=3.8 -y
-conda activate test-cert
-pip install -r requirements.txt
-bash scripts/install_ext.sh
+sudo docker build --network=host -t test-cert:cu121 .
 ```
 
-## Three-step workflow
+## 3. Train and Evaluate
 
-Run these commands in order from `test-cert/`. Set `WATERMARK_BITS` once to any string of exactly 16 binary digits, then keep the same value for rendering, training, and evaluation:
+Choose the GPU with `GPU_ID`. For example, to use GPU 0, run
 
 ```bash
-export WATERMARK_BITS=1011101001101001
+GPU_ID=0 bash docker_run.sh
 ```
 
-This is the default watermark bit if the variable is unset. 
+[`docker_run.sh`](./docker_run.sh) defaults to GPU **0** and the watermarked bit. If your dataset uses a different watermark, pass the matching 16 binary digits alongside `GPU_ID`.
 
-**IMPORTANT:** All three stages should run with the same bit value. Since the scripts use fixed dataset and workspace paths, update those paths for a separate experiment so training does not resume an old checkpoint.
+The launcher mounts the dataset, `outputs/`, and [run.sh](./run.sh) into the container. All six scenes run concurrently on the selected GPU, so it needs enough memory for six processes(~20G). Each phase (train/eval) waits for all six jobs to finish.
 
-### 1. Rendering
+## 4. Summarize results
 
-Render and save bit-watermarked images under `./data/nerf_synthetic/watermark_tifs/`:
+Run the summary separately after evaluation. [summarize_results.py](./summarize_results.py) reads the last reported PSNR, LPIPS, SSIM, and BitAcc from each `log_ngp.txt` and averages each metric across the scenes with available values.
 
-```bash
-CUDA_VISIBLE_DEVICES=0 bash run_render.sh
 ```
-
-### 2. Training
-
-Train a NeRF on each watermarked dataset. Checkpoints and logs are saved under `./outputs/`:
-
-```bash
-CUDA_VISIBLE_DEVICES=0 bash run_train.sh
+python summarize_results.py --seeds 0
 ```
-
-### 3. Evaluation
-
-Test the trained checkpoints and measure Bit accuracy, PSNR, SSIM, and LPIPS. Results for each scene appear in `./outputs/<scene>_16bit_watermarked_0/log_ngp.txt`:
-
-```bash
-CUDA_VISIBLE_DEVICES=0 bash run_test.sh {scene_name}
-```
-
-After evaluation finishes for the selected scenes, summarize their PSNR, LPIPS, SSIM, and BitAcc results (including the average across scenes):
-
-```bash
-python summarize_results.py {scene_name}
-```
-
-Reproduced Result:
+Example output:
 
 ```text
 ========================================================================
-RESULTS
+SEED: 0
 ========================================================================
 Scene        | PSNR         | LPIPS        | SSIM         | BitAcc
 -------------+--------------+--------------+--------------+-------------
@@ -96,25 +73,5 @@ mic          | 35.7890      | 0.0091       | 0.9888       | 0.9584
 -------------+--------------+--------------+--------------+-------------
 AVERAGE      | 34.1159      | 0.0183       | 0.9749       | 0.9652
 ```
-
-## Docker Evaluation
-
-Install Docker and the [NVIDIA Container Toolkit](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html). You need **already-watermarked** scene data at `data/nerf_synthetic/watermark_tifs/<scene>/<scene>_16bit_watermarked/` and checkpoints at `outputs/<scene>_16bit_watermarked_0/checkpoints/ngp_ep*.pth`. The watermark must match the one used to create those checkpoints.
-
-Build the image from this directory:
-
-```bash
-sudo docker build --network=host -t test-cert:cu121 .
-```
-
-The `sudo` and `--network=host` options are needed on this host because the user lacks Docker socket access and the daemon has no default bridge network. On a host without those restrictions, `docker build -t test-cert:cu121 .` is sufficient.
-
-Run evaluation and print the summary:
-
-```bash
-bash docker_eval.sh {scene_name}
-```
-
-The [Dockerfile](./Dockerfile) builds the CUDA extensions into the image; [docker_eval.sh](./docker_eval.sh) mounts your data and checkpoints, runs the test, then calls the summarizer.
 
 Built on [torch-ngp](https://github.com/ashawkey/torch-ngp) and [MantleMark](https://github.com/luo-ziyuan/MantleMark). See [LICENSE](./LICENSE).

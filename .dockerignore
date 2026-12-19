@@ -1,6 +1,8 @@
 .git/
 data/
 outputs
+outputs_tmp
+outputs_tmp/
 docker-outputs/
 __pycache__/
 **/__pycache__/

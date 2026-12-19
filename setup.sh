@@ -2,6 +2,7 @@
 # unzip outputs.zip
 # rm outputs.zip
 
+echo "Downloading and extracting nerf_synthetic dataset..."
 mkdir data && cd data
 wget https://kuaicv.synology.me/datasets/nerf_synthetic.zip
 unzip nerf_synthetic.zip

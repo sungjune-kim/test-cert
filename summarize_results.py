@@ -55,7 +55,7 @@ def print_table(seed, rows):
     separator = "-+-".join("-" * w for w in widths)
 
     print(f"\n{'=' * len(separator)}")
-    print(f"RESULTS")
+    print(f"SEED: {seed}")
     print(f"{'=' * len(separator)}")
 
     print_row(headers)
@@ -85,13 +85,18 @@ def print_table(seed, rows):
 def main():
     parser = argparse.ArgumentParser(description="Summarize test metrics by scene.")
     parser.add_argument("scenes", nargs="*", help="Scenes to include (default: all)")
+    parser.add_argument("--seeds", default="0", help="Comma-separated seeds (default: 0)")
     args = parser.parse_args()
+    try:
+        seeds = [int(value) for value in args.seeds.split(",")]
+    except ValueError:
+        parser.error("--seeds expects comma-separated integers, e.g. 0,1,2")
     invalid_scenes = [scene for scene in args.scenes if scene not in SCENES]
     if invalid_scenes:
         parser.error(f"unknown scene(s): {', '.join(invalid_scenes)}")
     scenes = args.scenes or SCENES
 
-    for seed in [0]:
+    for seed in seeds:
         rows = []
 
         for scene in scenes:
